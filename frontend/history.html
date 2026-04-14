@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Prediction History — View and export your past disease risk assessments">
+    <title>History — FuzzyDiagnosis</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="container">
+                <a href="/dashboard" class="navbar-brand">
+                    <div class="logo-icon">🧬</div>
+                    FuzzyDiagnosis
+                </a>
+                <ul class="navbar-links">
+                    <li><a href="/dashboard">Diagnosis</a></li>
+                    <li><a href="/history" class="active">History</a></li>
+                </ul>
+                <div class="navbar-user">
+                    <div class="user-avatar" id="user-avatar">G</div>
+                    <span class="user-name" id="user-name">Guest</span>
+                    <button class="btn btn-sm btn-outline" onclick="logout()" id="logout-btn">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Dashboard Content -->
+        <main class="dashboard container">
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📊</div>
+                    <div class="stat-value" id="stat-total">-</div>
+                    <div class="stat-label">Total Predictions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-avg" style="color: var(--accent-primary);">-</div>
+                    <div class="stat-label">Average Risk Score</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-high" style="color: var(--danger);">-</div>
+                    <div class="stat-label">High Risk Alerts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat-disease" style="color: var(--warning); font-size: 1.2rem;">-</div>
+                    <div class="stat-label">Most Common</div>
+                </div>
+            </div>
+
+            <!-- Risk Distribution Chart -->
+            <div class="card" style="margin-bottom: var(--space-xl);">
+                <div class="card-header">
+                    <div class="card-icon primary">📈</div>
+                    <div>
+                        <div class="card-title">Risk Distribution</div>
+                        <div class="card-subtitle">Overview of your prediction risk levels</div>
+                    </div>
+                </div>
+                <div style="max-width: 400px; margin: 0 auto;">
+                    <canvas id="risk-distribution-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- History Table -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon primary">📋</div>
+                    <div>
+                        <div class="card-title">Prediction History</div>
+                        <div class="card-subtitle" id="history-count">Loading...</div>
+                    </div>
+                    <div style="margin-left: auto; display: flex; gap: 0.5rem;">
+                        <button class="btn btn-sm btn-secondary" onclick="exportCSV()" id="export-csv-btn">
+                            📄 Export CSV
+                        </button>
+                        <button class="btn btn-sm btn-secondary" onclick="exportPDF()" id="export-pdf-btn">
+                            📕 Export PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Guest message -->
+                <div id="guest-message" style="display: none;">
+                    <div class="empty-state">
+                        <div class="empty-icon">🔒</div>
+                        <h3>Login Required</h3>
+                        <p>Please <a href="/">sign in</a> to view your prediction history.</p>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-container" id="history-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Date</th>
+                                <th>Fever</th>
+                                <th>Cough</th>
+                                <th>Headache</th>
+                                <th>Fatigue</th>
+                                <th>Risk Score</th>
+                                <th>Risk Level</th>
+                                <th>Disease</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty state -->
+                <div id="empty-history" style="display: none;">
+                    <div class="empty-state">
+                        <div class="empty-icon">📭</div>
+                        <h3>No Predictions Yet</h3>
+                        <p>Go to the <a href="/dashboard">Diagnosis</a> page to make your first prediction.</p>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="pagination" id="pagination"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/js/utils.js"></script>
+    <script>
+        const API_BASE = '';
+        let currentPage = 1;
+
+        // ─── Init ──────────────────────────────────────────────
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = getUser();
+            if (user) {
+                document.getElementById('user-avatar').textContent = user.username[0].toUpperCase();
+                document.getElementById('user-name').textContent = user.username;
+            }
+
+            const token = getToken();
+            if (!token) {
+                document.getElementById('guest-message').style.display = 'block';
+                document.getElementById('history-table-container').style.display = 'none';
+                document.getElementById('history-count').textContent = 'Login required';
+                document.getElementById('export-csv-btn').disabled = true;
+                document.getElementById('export-pdf-btn').disabled = true;
+                return;
+            }
+
+            loadStats();
+            loadHistory(1);
+        });
+
+        // ─── Load Stats ────────────────────────────────────────
+        async function loadStats() {
+            try {
+                const res = await fetch(`${API_BASE}/api/history/stats`, {
+                    headers: authHeaders(),
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+
+                document.getElementById('stat-total').textContent = data.total_predictions || 0;
+                document.getElementById('stat-avg').textContent = data.average_risk_score || 0;
+                document.getElementById('stat-high').textContent =
+                    (data.risk_distribution && data.risk_distribution['High']) || 0;
+                document.getElementById('stat-disease').textContent =
+                    data.most_common_disease || 'N/A';
+
+                // Draw distribution chart
+                if (data.risk_distribution) {
+                    drawDistributionChart(data.risk_distribution);
+                }
+            } catch (e) {
+                console.error('Failed to load stats:', e);
+            }
+        }
+
+        // ─── Draw Distribution Chart ───────────────────────────
+        function drawDistributionChart(distribution) {
+            const ctx = document.getElementById('risk-distribution-chart');
+            if (!ctx) return;
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+                    datasets: [{
+                        data: [
+                            distribution['Low'] || 0,
+                            distribution['Medium'] || 0,
+                            distribution['High'] || 0,
+                        ],
+                        backgroundColor: [
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(245, 158, 11, 0.8)',
+                            'rgba(239, 68, 68, 0.8)',
+                        ],
+                        borderColor: [
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(245, 158, 11, 1)',
+                            'rgba(239, 68, 68, 1)',
+                        ],
+                        borderWidth: 2,
+                        hoverOffset: 8,
+                    }],
+                },
+                options: {
+                    responsive: true,
+                    cutout: '65%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: '#94a3b8',
+                                padding: 20,
+                                font: { family: 'Inter', size: 13 },
+                            },
+                        },
+                    },
+                },
+            });
+        }
+
+        // ─── Load History ──────────────────────────────────────
+        async function loadHistory(page) {
+            currentPage = page;
+            try {
+                const res = await fetch(`${API_BASE}/api/history?page=${page}&per_page=15`, {
+                    headers: authHeaders(),
+                });
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        document.getElementById('guest-message').style.display = 'block';
+                        document.getElementById('history-table-container').style.display = 'none';
+                    }
+                    return;
+                }
+                const data = await res.json();
+
+                document.getElementById('history-count').textContent =
+                    `${data.total} prediction(s) found`;
+
+                if (data.predictions.length === 0) {
+                    document.getElementById('empty-history').style.display = 'block';
+                    document.getElementById('history-table-container').style.display = 'none';
+                    return;
+                }
+
+                renderTable(data.predictions);
+                renderPagination(data);
+            } catch (e) {
+                console.error('Failed to load history:', e);
+                showToast('Failed to load history', 'error');
+            }
+        }
+
+        // ─── Render Table ──────────────────────────────────────
+        function renderTable(predictions) {
+            const tbody = document.getElementById('history-tbody');
+            tbody.innerHTML = predictions.map((p, i) => {
+                const date = new Date(p.created_at).toLocaleDateString('en-US', {
+                    month: 'short', day: 'numeric', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit',
+                });
+                const riskClass = p.risk_level.toLowerCase();
+                return `
+                    <tr class="stagger-item">
+                        <td>${p.id}</td>
+                        <td>${date}</td>
+                        <td>${p.fever}°F</td>
+                        <td>${p.cough}</td>
+                        <td>${p.headache}</td>
+                        <td>${p.fatigue}</td>
+                        <td><strong>${p.risk_score}</strong></td>
+                        <td><span class="risk-badge ${riskClass}">${p.risk_level}</span></td>
+                        <td>${p.disease}</td>
+                        <td>
+                            <button class="btn btn-sm btn-danger" onclick="deletePrediction(${p.id})"
+                                    title="Delete this prediction">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ─── Render Pagination ─────────────────────────────────
+        function renderPagination(data) {
+            const container = document.getElementById('pagination');
+            if (data.total_pages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+            html += `<button class="pagination-btn" onclick="loadHistory(${data.page - 1})"
+                             ${data.page <= 1 ? 'disabled' : ''}>← Prev</button>`;
+
+            for (let i = 1; i <= data.total_pages; i++) {
+                html += `<button class="pagination-btn ${i === data.page ? 'active' : ''}"
+                                 onclick="loadHistory(${i})">${i}</button>`;
+            }
+
+            html += `<button class="pagination-btn" onclick="loadHistory(${data.page + 1})"
+                             ${data.page >= data.total_pages ? 'disabled' : ''}>Next →</button>`;
+
+            container.innerHTML = html;
+        }
+
+        // ─── Delete Prediction ─────────────────────────────────
+        async function deletePrediction(id) {
+            if (!confirm('Delete this prediction?')) return;
+            try {
+                const res = await fetch(`${API_BASE}/api/history/${id}`, {
+                    method: 'DELETE',
+                    headers: authHeaders(),
+                });
+                if (res.ok) {
+                    showToast('Prediction deleted', 'success');
+                    loadHistory(currentPage);
+                    loadStats();
+                } else {
+                    showToast('Failed to delete', 'error');
+                }
+            } catch (e) {
+                showToast('Network error', 'error');
+            }
+        }
+
+        // ─── Exports ──────────────────────────────────────────
+        async function exportCSV() {
+            try {
+                const res = await fetch(`${API_BASE}/api/history/export/csv`, {
+                    headers: authHeaders(),
+                });
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'diagnosis_history.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('CSV exported successfully', 'success');
+            } catch (e) {
+                showToast('Export failed', 'error');
+            }
+        }
+
+        async function exportPDF() {
+            try {
+                const res = await fetch(`${API_BASE}/api/history/export/pdf`, {
+                    headers: authHeaders(),
+                });
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'diagnosis_report.pdf';
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast('PDF exported successfully', 'success');
+            } catch (e) {
+                showToast('Export failed', 'error');
+            }
+        }
+
+        // ─── Logout ────────────────────────────────────────────
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+Test 1 LOW: score=15.56, level=Low
+Test 2 MED: score=50.0, level=Medium
+Test 3 HIGH: score=84.44, level=High
+Disease: COVID-19 / Severe Respiratory Infection
+Urgency: Immediate
+Test 5 OPTS: score=73.93, level=High
+ALL TESTS PASSED

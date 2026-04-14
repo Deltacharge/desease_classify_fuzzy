@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Disease Risk Diagnosis Dashboard — Enter symptoms and get AI-powered fuzzy logic risk assessment">
+    <title>Dashboard — FuzzyDiagnosis</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+</head>
+<body>
+    <div class="page-wrapper">
+        <!-- Navbar -->
+        <nav class="navbar">
+            <div class="container">
+                <a href="/dashboard" class="navbar-brand">
+                    <div class="logo-icon">🧬</div>
+                    FuzzyDiagnosis
+                </a>
+                <ul class="navbar-links">
+                    <li><a href="/dashboard" class="active">Diagnosis</a></li>
+                    <li><a href="/history">History</a></li>
+                </ul>
+                <div class="navbar-user">
+                    <div class="user-avatar" id="user-avatar">G</div>
+                    <span class="user-name" id="user-name">Guest</span>
+                    <button class="btn btn-sm btn-outline" onclick="logout()" id="logout-btn">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Alert Banner -->
+        <div class="container">
+            <div class="alert-banner" id="alert-banner">
+                <span class="alert-icon">⚠️</span>
+                <span id="alert-text"></span>
+                <button class="alert-close" onclick="closeAlert()">✕</button>
+            </div>
+        </div>
+
+        <!-- Dashboard Content -->
+        <main class="dashboard container">
+            <div class="dashboard-grid">
+
+                <!-- ─── Symptom Input Panel ─────────────────────────────── -->
+                <div class="card" id="symptom-panel">
+                    <div class="card-header">
+                        <div class="card-icon primary">🩺</div>
+                        <div>
+                            <div class="card-title">Symptom Assessment</div>
+                            <div class="card-subtitle">Adjust sliders to match patient symptoms</div>
+                        </div>
+                    </div>
+
+                    <!-- Required Symptoms -->
+                    <div id="required-symptoms">
+                        <!-- Fever -->
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label class="slider-label"><span class="icon">🌡️</span> Fever</label>
+                                <span class="slider-value" id="fever-value">98.6°F</span>
+                            </div>
+                            <div class="slider-description">Body temperature in Fahrenheit</div>
+                            <input type="range" id="fever-slider" min="95" max="104" step="0.1" value="98.6"
+                                   oninput="updateSlider('fever', this.value)">
+                        </div>
+
+                        <!-- Cough -->
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label class="slider-label"><span class="icon">😷</span> Cough Severity</label>
+                                <span class="slider-value" id="cough-value">0/10</span>
+                            </div>
+                            <div class="slider-description">0 = No cough, 10 = Severe persistent cough</div>
+                            <input type="range" id="cough-slider" min="0" max="10" step="0.5" value="0"
+                                   oninput="updateSlider('cough', this.value)">
+                        </div>
+
+                        <!-- Headache -->
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label class="slider-label"><span class="icon">🤕</span> Headache Intensity</label>
+                                <span class="slider-value" id="headache-value">0/10</span>
+                            </div>
+                            <div class="slider-description">0 = No headache, 10 = Excruciating</div>
+                            <input type="range" id="headache-slider" min="0" max="10" step="0.5" value="0"
+                                   oninput="updateSlider('headache', this.value)">
+                        </div>
+
+                        <!-- Fatigue -->
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label class="slider-label"><span class="icon">😴</span> Fatigue Level</label>
+                                <span class="slider-value" id="fatigue-value">0/10</span>
+                            </div>
+                            <div class="slider-description">0 = Fully energized, 10 = Completely exhausted</div>
+                            <input type="range" id="fatigue-slider" min="0" max="10" step="0.5" value="0"
+                                   oninput="updateSlider('fatigue', this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Optional Symptoms Toggle -->
+                    <div class="toggle-section" id="optional-toggle" onclick="toggleOptional()">
+                        <h4 style="color: var(--text-secondary); cursor: pointer;">
+                            <span class="toggle-indicator">▶</span>
+                            Optional Parameters
+                        </h4>
+                    </div>
+
+                    <div class="collapsible-content" id="optional-symptoms">
+                        <!-- Age -->
+                        <div class="slider-group" style="margin-top: 1rem;">
+                            <div class="slider-header">
+                                <label class="slider-label"><span class="icon">👤</span> Age</label>
+                                <span class="slider-value" id="age-value">35 yrs</span>
+                            </div>
+                            <input type="range" id="age-slider" min="0" max="100" step="1" value="35"
+                                   class="neutral-gradient" oninput="updateSlider('age', this.value)">
+                        </div>
+
+                        <!-- Oxygen -->
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label class="slider-label"><span class="icon">💨</span> Oxygen Saturation</label>
+                                <span class="slider-value" id="oxygen-value">97%</span>
+                            </div>
+                            <input type="range" id="oxygen-slider" min="80" max="100" step="0.5" value="97"
+                                   class="reverse-gradient" oninput="updateSlider('oxygen', this.value)">
+                        </div>
+
+                        <!-- Heart Rate -->
+                        <div class="slider-group">
+                            <div class="slider-header">
+                                <label class="slider-label"><span class="icon">❤️</span> Heart Rate</label>
+                                <span class="slider-value" id="heart_rate-value">75 bpm</span>
+                            </div>
+                            <input type="range" id="heart_rate-slider" min="40" max="200" step="1" value="75"
+                                   oninput="updateSlider('heart_rate', this.value)">
+                        </div>
+                    </div>
+
+                    <!-- Predict Button -->
+                    <div style="margin-top: var(--space-xl);">
+                        <button class="btn btn-primary btn-block btn-lg" id="predict-btn" onclick="runPrediction()">
+                            <span class="btn-text">🧠 Analyze Symptoms</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ─── Result Panel ────────────────────────────────────── -->
+                <div id="result-area">
+                    <!-- Empty state -->
+                    <div class="card" id="empty-result">
+                        <div class="empty-state">
+                            <div class="empty-icon">🔬</div>
+                            <h3>Ready to Analyze</h3>
+                            <p>Adjust the symptom sliders and click "Analyze Symptoms" to get a fuzzy logic-based risk assessment.</p>
+                        </div>
+                    </div>
+
+                    <!-- Result cards (hidden initially) -->
+                    <div class="result-container" id="result-container">
+                        <!-- Risk Score Card -->
+                        <div class="card" style="margin-bottom: var(--space-xl);">
+                            <div class="card-header">
+                                <div class="card-icon" id="result-icon-container">
+                                    <span id="result-icon">📊</span>
+                                </div>
+                                <div>
+                                    <div class="card-title">Risk Assessment Result</div>
+                                    <div class="card-subtitle" id="result-timestamp"></div>
+                                </div>
+                                <span class="risk-badge" id="risk-badge" style="margin-left: auto;"></span>
+                            </div>
+
+                            <div class="risk-score-display">
+                                <div class="risk-score-number" id="risk-score-number">0</div>
+                                <div class="risk-score-label">Risk Score / 100</div>
+                            </div>
+
+                            <!-- Risk Gauge Chart -->
+                            <div style="max-width: 400px; margin: 0 auto;">
+                                <canvas id="risk-gauge-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Disease Prediction Card -->
+                        <div class="card" style="margin-bottom: var(--space-xl);">
+                            <div class="card-header">
+                                <div class="card-icon warning">🦠</div>
+                                <div>
+                                    <div class="card-title">Possible Conditions</div>
+                                    <div class="card-subtitle">Based on symptom analysis</div>
+                                </div>
+                            </div>
+                            <div id="disease-list"></div>
+                            <div class="advice-box" id="advice-box"></div>
+                        </div>
+
+                        <!-- Contributing Factors Card -->
+                        <div class="card" style="margin-bottom: var(--space-xl);">
+                            <div class="card-header">
+                                <div class="card-icon primary">📈</div>
+                                <div>
+                                    <div class="card-title">Contributing Factors</div>
+                                    <div class="card-subtitle">Symptom impact on risk assessment</div>
+                                </div>
+                            </div>
+                            <div id="factors-list"></div>
+                        </div>
+
+                        <!-- Rules Fired Card -->
+                        <div class="card" style="margin-bottom: var(--space-xl);">
+                            <div class="card-header">
+                                <div class="card-icon success">⚡</div>
+                                <div>
+                                    <div class="card-title">Activated Rules</div>
+                                    <div class="card-subtitle">Fuzzy rules that contributed to the prediction</div>
+                                </div>
+                            </div>
+                            <div id="rules-list"></div>
+                        </div>
+
+                        <!-- Explanation Card -->
+                        <div class="card" style="margin-bottom: var(--space-xl);">
+                            <div class="card-header">
+                                <div class="card-icon primary">📝</div>
+                                <div>
+                                    <div class="card-title">Detailed Explanation</div>
+                                    <div class="card-subtitle">Why this risk level was predicted</div>
+                                </div>
+                            </div>
+                            <pre id="explanation-text" style="white-space: pre-wrap; font-family: var(--font-primary); font-size: 0.9rem; color: var(--text-secondary); line-height: 1.7;"></pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ─── Visualization Section (Full Width) ──────────────── -->
+            <div class="card dashboard-full" id="viz-section">
+                <div class="card-header">
+                    <div class="card-icon primary">📊</div>
+                    <div>
+                        <div class="card-title">Membership Function Visualizations</div>
+                        <div class="card-subtitle">View fuzzy logic membership functions for each variable</div>
+                    </div>
+                </div>
+
+                <div class="viz-tabs" id="viz-tabs">
+                    <button class="viz-tab active" onclick="loadVizPlot('fever')">🌡️ Fever</button>
+                    <button class="viz-tab" onclick="loadVizPlot('cough')">😷 Cough</button>
+                    <button class="viz-tab" onclick="loadVizPlot('headache')">🤕 Headache</button>
+                    <button class="viz-tab" onclick="loadVizPlot('fatigue')">😴 Fatigue</button>
+                    <button class="viz-tab" onclick="loadVizPlot('age')">👤 Age</button>
+                    <button class="viz-tab" onclick="loadVizPlot('oxygen')">💨 Oxygen</button>
+                    <button class="viz-tab" onclick="loadVizPlot('heart_rate')">❤️ Heart Rate</button>
+                    <button class="viz-tab" onclick="loadVizPlot('risk')">📊 Risk Output</button>
+                </div>
+
+                <div class="viz-content" id="viz-content">
+                    <div class="skeleton" style="width: 100%; height: 300px;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div style="text-align: center;">
+            <div class="loading-spinner"></div>
+            <p style="margin-top: 1rem; color: var(--text-secondary);">Running fuzzy inference...</p>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/charts.js"></script>
+</body>
+</html>

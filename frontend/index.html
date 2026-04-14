@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Fuzzy Logic-Based Disease Diagnosis System — Intelligent healthcare decision-support powered by fuzzy logic inference">
+    <title>FuzzyDiagnosis — AI-Powered Disease Risk Assessment</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧬</text></svg>">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-container">
+            <div class="auth-card">
+                <!-- Logo -->
+                <div class="auth-logo">
+                    <div class="icon">🧬</div>
+                    <h1>FuzzyDiagnosis</h1>
+                    <p>AI-Powered Disease Risk Assessment</p>
+                </div>
+
+                <!-- Tabs -->
+                <div class="auth-tabs">
+                    <button class="auth-tab active" id="login-tab" onclick="switchTab('login')">Sign In</button>
+                    <button class="auth-tab" id="register-tab" onclick="switchTab('register')">Create Account</button>
+                </div>
+
+                <!-- Login Form -->
+                <form class="auth-form active" id="login-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="login-username">Username</label>
+                        <input class="form-input" type="text" id="login-username" placeholder="Enter your username" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="login-password">Password</label>
+                        <input class="form-input" type="password" id="login-password" placeholder="Enter your password" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+                        <span class="btn-text">Sign In</span>
+                    </button>
+                </form>
+
+                <!-- Register Form -->
+                <form class="auth-form" id="register-form" onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label class="form-label" for="register-fullname">Full Name</label>
+                        <input class="form-input" type="text" id="register-fullname" placeholder="John Doe" autocomplete="name">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="register-username">Username</label>
+                        <input class="form-input" type="text" id="register-username" placeholder="Choose a username" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="register-email">Email</label>
+                        <input class="form-input" type="email" id="register-email" placeholder="your@email.com" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="register-password">Password</label>
+                        <input class="form-input" type="password" id="register-password" placeholder="Min. 6 characters" required minlength="6" autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg" id="register-btn">
+                        <span class="btn-text">Create Account</span>
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    <p>Powered by Fuzzy Logic & Mamdani Inference</p>
+                </div>
+            </div>
+
+            <!-- Skip login for demo -->
+            <div style="text-align: center; margin-top: 1rem;">
+                <button class="btn btn-outline btn-sm" onclick="skipLogin()">
+                    Continue as Guest (Demo)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/auth.js"></script>
+</body>
+</html>

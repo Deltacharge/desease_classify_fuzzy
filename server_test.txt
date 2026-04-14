@@ -1,0 +1,2 @@
+App imported OK
+Routes: ['/openapi.json', '/docs', '/docs/oauth2-redirect', '/redoc', '/api/auth/register', '/api/auth/login', '/api/predict/', '/api/symptoms/', '/api/history/', '/api/history/stats', '/api/history/{prediction_id}', '/api/history/{prediction_id}', '/api/history/export/csv', '/api/visualize/membership/{variable_name}', '/api/visualize/membership', '/api/visualize/rules', '/api/visualize/gauge/{risk_score}', '/api/history/export/pdf', '/css', '/js', '/assets', '/', '/dashboard', '/history', '/api/health']
